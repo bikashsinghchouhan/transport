@@ -16,6 +16,9 @@ import {
   X,
   CreditCard,
 } from 'lucide-react';
+import { useDraft } from '@/lib/useDraft';
+import PhoneInput from '@/components/PhoneInput';
+import { LICENSE_MESSAGE, NAME_MESSAGE, isValidLicense, isValidName, markValidity } from '@/lib/validators';
 import styles from './fleet.module.css';
 import FleetMobileFilterPill from './FleetMobileFilterPill';
 import FleetMobileFilterDrawer from './FleetMobileFilterDrawer';
@@ -70,6 +73,9 @@ export default function FleetDrivers({
     setEditingDriver(null);
     if (onActionChange) onActionChange(null);
   };
+
+  // Keeps a new entry's details until it is saved.
+  const draft = useDraft('fleet-driver', form, setForm, showModal && !editingDriver);
 
   const openAddModal = () => {
     setEditingDriver(null);
@@ -131,6 +137,7 @@ export default function FleetDrivers({
         throw new Error(data.error || 'Failed to save driver');
       }
 
+      draft.clear();
       closeModal();
       onRefresh();
     } catch (err: any) {
@@ -504,7 +511,10 @@ export default function FleetDrivers({
                       type="text"
                       placeholder="e.g. Rameshwar Mahato"
                       value={form.fullName}
-                      onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                      onChange={(e) => {
+                        markValidity(e.target, isValidName, NAME_MESSAGE);
+                        setForm({ ...form, fullName: e.target.value });
+                      }}
                       required
                       className={styles.formInput}
                     />
@@ -512,14 +522,7 @@ export default function FleetDrivers({
 
                   <div className={styles.formGroup}>
                     <label className={styles.formLabel}>Phone Number *</label>
-                    <input
-                      type="tel"
-                      placeholder="e.g. 7654722708"
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      required
-                      className={styles.formInput}
-                    />
+                    <PhoneInput value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />
                   </div>
                 </div>
 
@@ -530,7 +533,10 @@ export default function FleetDrivers({
                       type="text"
                       placeholder="e.g. JH0120190038411"
                       value={form.licenseNumber}
-                      onChange={(e) => setForm({ ...form, licenseNumber: e.target.value.toUpperCase() })}
+                      onChange={(e) => {
+                        markValidity(e.target, isValidLicense, LICENSE_MESSAGE);
+                        setForm({ ...form, licenseNumber: e.target.value.toUpperCase() });
+                      }}
                       required
                       className={styles.formInput}
                       style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}

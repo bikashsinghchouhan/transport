@@ -33,6 +33,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 1.0,
     },
+    { url: `${SITE_URL}/vans`, lastModified, changeFrequency: 'daily' as const, priority: 0.8 },
+    { url: `${SITE_URL}/register-van`, lastModified, changeFrequency: 'monthly' as const, priority: 0.6 },
     ...[
       '/services/house-shifting-van-ranchi',
       '/services/goods-transport-ranchi',

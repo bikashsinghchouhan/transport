@@ -1,0 +1,27 @@
+{
+  "id": "/admin",
+  "name": "B2 Transport Admin",
+  "short_name": "B2 Admin",
+  "start_url": "/admin/registrations",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#f6f8fc",
+  "icons": [
+    {
+      "src": "/brand/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/b2-logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/b2transport_logo_circle.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { useDraft } from '@/lib/useDraft';
 import styles from './fleet.module.css';
 import FleetMobileFilterPill from './FleetMobileFilterPill';
 import FleetMobileFilterDrawer from './FleetMobileFilterDrawer';
@@ -106,6 +107,9 @@ export default function FleetExpenses({
     if (onActionChange) onActionChange(null);
   };
 
+  // Keeps a new entry's details until it is saved.
+  const draft = useDraft('fleet-expense', form, setForm, showModal);
+
   const openAddModal = () => {
     setForm({
       vehicleId: vehicles[0]?._id || '',
@@ -142,6 +146,7 @@ export default function FleetExpenses({
         throw new Error(data.error || 'Failed to save expense');
       }
 
+      draft.clear();
       closeModal();
       fetchExpenses();
       if (onRefreshStats) onRefreshStats();

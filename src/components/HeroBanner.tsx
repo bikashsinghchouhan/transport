@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useContact } from '@/context/ContactContext';
 import { telHref } from '@/lib/seo';
+import PhoneLinks from './PhoneLinks';
 import styles from './HeroBanner.module.css';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -124,10 +125,20 @@ export default function HeroBanner() {
             <span>Calculate Fare Estimate</span>
             <ArrowRight size={17} />
           </Link>
-          <a href={telHref(contact.phone)} className={styles.ctaSecondary} suppressHydrationWarning>
-            <Phone size={17} />
-            <span suppressHydrationWarning>Call {contact.phone}</span>
-          </a>
+          {contact.phone2 ? (
+            // Two numbers: a box with one link per number, as one link can dial only one.
+            <div className={styles.ctaSecondary}>
+              <Phone size={17} />
+              <span>
+                Call <PhoneLinks />
+              </span>
+            </div>
+          ) : (
+            <a href={telHref(contact.phone)} className={styles.ctaSecondary} suppressHydrationWarning>
+              <Phone size={17} />
+              <span suppressHydrationWarning>Call {contact.phone}</span>
+            </a>
+          )}
         </div>
 
         <div className={styles.trustWrap}>

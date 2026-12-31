@@ -1,3 +1,4 @@
+import { EMAIL_MESSAGE, PHONE_MESSAGE, isValidEmail, normalizePhone } from '@/lib/validators';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import SiteConfig from '@/models/SiteConfig';
@@ -61,6 +62,7 @@ export async function GET() {
       success: true,
       config: {
         phone: config.phone || '7654722708',
+        phone2: config.phone2 || '',
         whatsapp: config.whatsapp || '917654722708',
         address: config.address || DEFAULT_OFFICE_ADDRESS,
         email: config.email || 'support@b2transport.in',
@@ -77,6 +79,7 @@ export async function GET() {
         error: 'Failed to fetch site configuration',
         config: {
           phone: '7654722708',
+          phone2: '',
           whatsapp: '917654722708',
           address: DEFAULT_OFFICE_ADDRESS,
           email: 'support@b2transport.in',
@@ -99,13 +102,25 @@ async function handleUpdateConfig(req: NextRequest) {
     await connectDB();
     const body = await req.json();
 
-    const { phone, whatsapp, address, email, officeMapUrl, officeMapEmbedUrl } = body;
+    const { phone, phone2, whatsapp, address, email, officeMapUrl, officeMapEmbedUrl } = body;
 
     if (!phone || !whatsapp || !address) {
       return NextResponse.json(
         { success: false, error: 'Phone, WhatsApp, and Address are required' },
         { status: 400 }
       );
+    }
+
+    const mobile = normalizePhone(phone);
+    // Stored with the country code, as wa.me links need it.
+    const whatsappMobile = normalizePhone(whatsapp);
+    // Optional: an empty value removes it, a missing one leaves it as it is.
+    const secondMobile = phone2 ? normalizePhone(phone2) : '';
+    if (!mobile || !whatsappMobile || (phone2 && !secondMobile)) {
+      return NextResponse.json({ success: false, error: PHONE_MESSAGE }, { status: 400 });
+    }
+    if (email && !isValidEmail(email)) {
+      return NextResponse.json({ success: false, error: EMAIL_MESSAGE }, { status: 400 });
     }
 
     const cleanAddress = address.trim();
@@ -126,16 +141,18 @@ async function handleUpdateConfig(req: NextRequest) {
     let config = await SiteConfig.findOne();
     if (!config) {
       config = new SiteConfig({
-        phone: phone.trim(),
-        whatsapp: whatsapp.trim(),
+        phone: mobile,
+        phone2: secondMobile,
+        whatsapp: `91${whatsappMobile}`,
         address: cleanAddress,
         email: email ? email.trim() : 'support@b2transport.in',
         officeMapUrl: finalMapUrl || DEFAULT_OFFICE_MAP_URL,
         officeMapEmbedUrl: finalEmbedUrl || DEFAULT_OFFICE_MAP_EMBED_URL,
       });
     } else {
-      config.phone = phone.trim();
-      config.whatsapp = whatsapp.trim();
+      config.phone = mobile;
+      if (phone2 !== undefined) config.phone2 = secondMobile;
+      config.whatsapp = `91${whatsappMobile}`;
       config.address = cleanAddress;
       if (email) config.email = email.trim();
       if (finalMapUrl) config.officeMapUrl = finalMapUrl;
@@ -149,6 +166,7 @@ async function handleUpdateConfig(req: NextRequest) {
       message: 'Contact & Office Settings updated successfully!',
       config: {
         phone: config.phone,
+        phone2: config.phone2 || '',
         whatsapp: config.whatsapp,
         address: config.address,
         email: config.email,

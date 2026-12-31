@@ -30,6 +30,12 @@ export default function Footer() {
                 <Phone size={16} />
                 <span suppressHydrationWarning>+91-{contact.phone}</span>
               </a>
+              {contact.phone2 && (
+                <a href={telHref(contact.phone2)} className={styles.contactItem}>
+                  <Phone size={16} />
+                  <span>+91-{contact.phone2}</span>
+                </a>
+              )}
               <div className={styles.contactItem}>
                 <MapPin size={16} />
                 <span suppressHydrationWarning>{contact.address}</span>
@@ -47,6 +53,9 @@ export default function Footer() {
               <li><Link href="/services/interstate-shifting-ranchi" className={styles.link}>Interstate Shifting</Link></li>
               <li><Link href="/services/house-shifting-van-ranchi" className={styles.link}>House Shifting Van Ranchi</Link></li>
               <li><Link href="/services/bike-car-transport-ranchi" className={styles.link}>Bike &amp; Car Transport</Link></li>
+              <li><Link href="/vans" className={styles.link}>Find a Van</Link></li>
+              <li><Link href="/register-van" className={styles.link}>Register Your Van</Link></li>
+              <li><Link href="/driver" className={styles.link}>Driver Login</Link></li>
             </ul>
           </div>
 

@@ -17,6 +17,8 @@ import {
   MapPin,
   ChevronDown,
 } from 'lucide-react';
+import { useDraft } from '@/lib/useDraft';
+import PhoneInput from '@/components/PhoneInput';
 import styles from './fleet.module.css';
 import { calculateTripFinancials } from '@/lib/fleetCalculations';
 import FleetMobileFilterPill from './FleetMobileFilterPill';
@@ -117,6 +119,9 @@ export default function FleetTrips({
     setEditingTrip(null);
     if (onActionChange) onActionChange(null);
   };
+
+  // Keeps a new entry's details until it is saved.
+  const draft = useDraft('fleet-trip', form, setForm, showModal && !editingTrip);
 
   const openAddModal = () => {
     setEditingTrip(null);
@@ -222,6 +227,7 @@ export default function FleetTrips({
         throw new Error(data.error || 'Failed to save trip');
       }
 
+      draft.clear();
       closeModal();
       onRefresh();
     } catch (err: any) {
@@ -885,13 +891,9 @@ export default function FleetTrips({
 
                   <div className={styles.formGroup}>
                     <label className={styles.formLabel}>Customer Mobile *</label>
-                    <input
-                      type="tel"
-                      placeholder="e.g. 9835012345"
+                    <PhoneInput
                       value={form.customerMobile}
-                      onChange={(e) => setForm({ ...form, customerMobile: e.target.value })}
-                      required
-                      className={styles.formInput}
+                      onChange={(customerMobile) => setForm({ ...form, customerMobile })}
                     />
                   </div>
                 </div>

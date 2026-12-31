@@ -9,6 +9,8 @@ import {
 
 export interface ContactInfo {
   phone: string;
+  /** Optional second number; '' when there is none. */
+  phone2: string;
   whatsapp: string;
   address: string;
   email: string;
@@ -25,6 +27,7 @@ interface ContactContextType {
 
 const defaultContact: ContactInfo = {
   phone: '7654722708',
+  phone2: '',
   whatsapp: '917654722708',
   address: DEFAULT_OFFICE_ADDRESS,
   email: 'support@b2transport.in',
@@ -50,6 +53,7 @@ export const ContactProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (data.success && data.config) {
         setContact({
           phone: data.config.phone || defaultContact.phone,
+          phone2: data.config.phone2 || '',
           whatsapp: data.config.whatsapp || defaultContact.whatsapp,
           address: data.config.address || defaultContact.address,
           email: data.config.email || defaultContact.email,

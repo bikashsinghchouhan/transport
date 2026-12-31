@@ -1,3 +1,4 @@
+import { REGISTRATION_MESSAGE, isValidRegistration } from '@/lib/validators';
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import FleetVehicle from '@/models/FleetVehicle';
@@ -102,6 +103,10 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!isValidRegistration(registrationNumber)) {
+      return NextResponse.json({ success: false, error: REGISTRATION_MESSAGE }, { status: 400 });
+    }
+
     await connectToDatabase();
 
     const formattedRegNo = registrationNumber.trim().toUpperCase();
@@ -160,6 +165,14 @@ export async function PUT(req: Request) {
     const vehicle = await FleetVehicle.findById(id);
     if (!vehicle) {
       return NextResponse.json({ success: false, error: 'Vehicle not found' }, { status: 404 });
+    }
+
+    if (
+      registrationNumber &&
+      registrationNumber.trim().toUpperCase() !== vehicle.registrationNumber &&
+      !isValidRegistration(registrationNumber)
+    ) {
+      return NextResponse.json({ success: false, error: REGISTRATION_MESSAGE }, { status: 400 });
     }
 
     if (registrationNumber) {

@@ -6,6 +6,9 @@ export const metadata: Metadata = {
     default: 'Admin Console | B2 Transport',
   },
   description: 'B2 Transport secure internal operations and administration portal.',
+  // Lets the admin install this panel on a phone, which lock screen alerts need on iPhone.
+  manifest: '/admin.webmanifest',
+  appleWebApp: { capable: true, title: 'B2 Admin' },
   robots: {
     index: false,
     follow: false,

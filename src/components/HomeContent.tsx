@@ -2,6 +2,7 @@
 
 import React from 'react';
 import HeroBanner from './HeroBanner';
+import VanQuickLinks from './partner/VanQuickLinks';
 import ServiceHighlights from './ServiceHighlights';
 import Link from 'next/link';
 import {
@@ -41,6 +42,8 @@ export default function HomeContent() {
     <div className={styles.wrapper}>
       {/* 1. HERO SECTION */}
       <HeroBanner />
+
+      <VanQuickLinks />
 
       <ServiceHighlights />
 

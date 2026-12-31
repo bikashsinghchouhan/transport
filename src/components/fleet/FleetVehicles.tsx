@@ -14,6 +14,8 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
+import { useDraft } from '@/lib/useDraft';
+import { REGISTRATION_MESSAGE, isValidRegistration, markValidity } from '@/lib/validators';
 import styles from './fleet.module.css';
 import FleetMobileFilterPill from './FleetMobileFilterPill';
 import FleetMobileFilterDrawer from './FleetMobileFilterDrawer';
@@ -70,6 +72,9 @@ export default function FleetVehicles({
     setEditingVehicle(null);
     if (onActionChange) onActionChange(null);
   };
+
+  // Keeps a new entry's details until it is saved.
+  const draft = useDraft('fleet-vehicle', form, setForm, showModal && !editingVehicle);
 
   const openAddModal = () => {
     setEditingVehicle(null);
@@ -129,6 +134,7 @@ export default function FleetVehicles({
         throw new Error(data.error || 'Failed to save vehicle');
       }
 
+      draft.clear();
       closeModal();
       onRefresh();
     } catch (err: any) {
@@ -454,7 +460,10 @@ export default function FleetVehicles({
                       type="text"
                       placeholder="e.g. JH 01 AX 1024 / KA 09 AB 1234"
                       value={form.registrationNumber}
-                      onChange={(e) => setForm({ ...form, registrationNumber: e.target.value.toUpperCase() })}
+                      onChange={(e) => {
+                        markValidity(e.target, isValidRegistration, REGISTRATION_MESSAGE);
+                        setForm({ ...form, registrationNumber: e.target.value.toUpperCase() });
+                      }}
                       required
                       className={styles.formInput}
                       style={{ textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}

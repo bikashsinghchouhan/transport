@@ -1,3 +1,4 @@
+import { LICENSE_MESSAGE, NAME_MESSAGE, PHONE_MESSAGE, isValidLicense, isValidName, normalizePhone } from '@/lib/validators';
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import Driver from '@/models/Driver';
@@ -123,6 +124,16 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    const inputError = !isValidName(fullName)
+      ? NAME_MESSAGE
+      : !normalizePhone(phone)
+        ? PHONE_MESSAGE
+        : !isValidLicense(licenseNumber)
+          ? LICENSE_MESSAGE
+          : '';
+    if (inputError) {
+      return NextResponse.json({ success: false, error: inputError }, { status: 400 });
+    }
 
     await connectToDatabase();
 
@@ -137,7 +148,7 @@ export async function POST(req: Request) {
 
     const newDriver = new Driver({
       fullName: fullName.trim(),
-      phone: phone.trim(),
+      phone: normalizePhone(phone),
       licenseNumber: formattedLicense,
       licenseExpiryDate: licenseExpiryDate ? new Date(licenseExpiryDate) : null,
       assignedVehicleId: assignedVehicleId || null,
@@ -184,6 +195,19 @@ export async function PUT(req: Request) {
       return NextResponse.json({ success: false, error: 'Driver not found' }, { status: 404 });
     }
 
+    // Check only values that changed, so old records can still be edited.
+    const inputError =
+      fullName && fullName.trim() !== driver.fullName && !isValidName(fullName)
+        ? NAME_MESSAGE
+        : phone && phone !== driver.phone && !normalizePhone(phone)
+          ? PHONE_MESSAGE
+          : licenseNumber && licenseNumber.trim().toUpperCase() !== driver.licenseNumber && !isValidLicense(licenseNumber)
+            ? LICENSE_MESSAGE
+            : '';
+    if (inputError) {
+      return NextResponse.json({ success: false, error: inputError }, { status: 400 });
+    }
+
     if (licenseNumber) {
       const formattedLicense = licenseNumber.trim().toUpperCase();
       const duplicate = await Driver.findOne({
@@ -200,7 +224,7 @@ export async function PUT(req: Request) {
     }
 
     if (fullName) driver.fullName = fullName.trim();
-    if (phone) driver.phone = phone.trim();
+    if (phone) driver.phone = normalizePhone(phone) || phone.trim();
     if (status) driver.status = status;
     driver.remarks = remarks !== undefined ? remarks.trim() : driver.remarks;
     if (licenseExpiryDate !== undefined) {

@@ -448,3 +448,132 @@
   font-size: 0.95rem;
   font-weight: 600;
 }
+
+.navLink[aria-current="page"],
+.drawerNavLink[aria-current="page"] {
+  color: var(--accent-cyan);
+}
+
+/* Link strip under the header, only where the desktop menu is hidden */
+.mobileStrip {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobileStrip {
+    position: relative;
+    display: flex;
+    gap: 22px;
+    height: 40px;
+    align-items: center;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mobileStrip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stripLink {
+    flex: 0 0 auto;
+    padding: 6px 0;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .stripLink[aria-current="page"] {
+    border-bottom-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+  }
+}
+
+/* Let the header grow to fit the strip */
+@media (max-width: 900px) {
+  .header,
+  .header.scrolled {
+    height: auto;
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 900px) {
+  .container {
+    height: 64px;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Full width, so the extra links scroll inside the strip instead of spilling out */
+  .mobileStrip {
+    width: 100%;
+    flex-shrink: 0;
+  }
+}
+
+/* Phones: scrolling down slides the logo row away. Call bar and links stay. */
+@media (max-width: 768px) {
+  .container {
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: height 0.25s ease, opacity 0.2s ease, visibility 0.25s;
+  }
+
+  .header.collapsed .container {
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Phones: shorter header (22 call bar + 46 logo row + 34 links) */
+@media (max-width: 768px) {
+  .topNoticeBar {
+    height: 22px;
+    font-size: 0.74rem;
+  }
+
+  .container {
+    height: 46px;
+  }
+
+  .mobileStrip {
+    height: 34px;
+  }
+
+  .stripLink {
+    padding: 4px 0;
+  }
+
+  .logoIcon,
+  .logoImg {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Second contact number: phones show it in the call bar, not as a second button */
+@media (max-width: 768px) {
+  .topNoticeBar {
+    gap: 16px;
+  }
+
+  .headerPhoneBtn.secondPhoneBtn {
+    display: none;
+  }
+}
+
+/* "first / second" in the call bar */
+@media (max-width: 768px) {
+  .topNoticeBar {
+    gap: 6px;
+  }
+
+  .topNoticeBar .topNoticeLink {
+    display: inline;
+  }
+}

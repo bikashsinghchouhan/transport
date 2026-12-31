@@ -39,7 +39,9 @@ import {
   CreditCard,
   Users,
   FileSpreadsheet,
+  ClipboardList,
 } from 'lucide-react';
+import { clearAllDrafts, useDraft } from '@/lib/useDraft';
 import { useContact } from '@/context/ContactContext';
 import { calculateFare } from '@/lib/fare';
 import FleetManagement, { FleetSubTab } from '@/components/fleet/FleetManagement';
@@ -51,6 +53,10 @@ import {
 } from '@/utils/mapUtils';
 import styles from '@/app/admin/admin.module.css';
 import ThemeToggle from '@/components/ThemeToggle';
+import PhoneInput from '@/components/PhoneInput';
+import { EMAIL_MESSAGE, isValidEmail, markValidity } from '@/lib/validators';
+import Registrations from '@/components/admin/Registrations';
+import NotificationBell from '@/components/admin/NotificationBell';
 
 interface AdminInfo {
   id: string;
@@ -76,7 +82,7 @@ interface VehicleItem {
   displayOrder?: number;
 }
 
-export type AdminTab = 'overview' | 'vehicles' | 'fleet' | 'contact' | 'security';
+export type AdminTab = 'overview' | 'vehicles' | 'fleet' | 'contact' | 'security' | 'registrations';
 
 export function getPathForTab(tabKey: string, action?: string | null): string {
   let path = '/admin/dashboard';
@@ -112,6 +118,9 @@ export function getPathForTab(tabKey: string, action?: string | null): string {
       break;
     case 'reports':
       path = '/admin/fleet/reports';
+      break;
+    case 'registrations':
+      path = '/admin/registrations';
       break;
     case 'rates':
       path = '/admin/rates';
@@ -171,6 +180,8 @@ export function parseTabFromPathAndQuery(
         return { activeTab: 'fleet', fleetSubTab: 'reports', tabKey: 'reports' };
       case 'fleet':
         return { activeTab: 'fleet', fleetSubTab: 'dashboard', tabKey: 'fleet' };
+      case 'registrations':
+        return { activeTab: 'registrations', fleetSubTab: 'dashboard', tabKey: 'registrations' };
       case 'rates':
         return { activeTab: 'vehicles', fleetSubTab: 'dashboard', tabKey: 'rates' };
       case 'contact':
@@ -209,6 +220,9 @@ export function parseTabFromPathAndQuery(
   }
   if (path.endsWith('/fleet') || path === '/admin/fleet') {
     return { activeTab: 'fleet', fleetSubTab: 'dashboard', tabKey: 'fleet' };
+  }
+  if (path.includes('/registrations')) {
+    return { activeTab: 'registrations', fleetSubTab: 'dashboard', tabKey: 'registrations' };
   }
   if (path.includes('/rates')) {
     return { activeTab: 'vehicles', fleetSubTab: 'dashboard', tabKey: 'rates' };
@@ -251,6 +265,7 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
   // Contact settings state
   const [contactForm, setContactForm] = useState({
     phone: contact.phone || '7654722708',
+    phone2: contact.phone2 || '',
     whatsapp: contact.whatsapp || '917654722708',
     address: contact.address || DEFAULT_OFFICE_ADDRESS,
     email: contact.email || 'support@b2transport.in',
@@ -265,6 +280,7 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
     if (contact) {
       setContactForm({
         phone: contact.phone || '7654722708',
+        phone2: contact.phone2 || '',
         whatsapp: contact.whatsapp || '917654722708',
         address: contact.address || DEFAULT_OFFICE_ADDRESS,
         email: contact.email || 'support@b2transport.in',
@@ -306,6 +322,9 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
     isActive: true,
   });
 
+  // Keeps a new rate card's details until it is saved.
+  const vehicleDraft = useDraft('vehicle-rate', vehicleForm, setVehicleForm, showVehicleModal && !editingVehicleId);
+
   const [previewKm, setPreviewKm] = useState<number | string>(120);
   const [modalError, setModalError] = useState('');
   const [modalSuccess, setModalSuccess] = useState('');
@@ -343,6 +362,9 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
     if (activeTab === 'security') return 'password-security';
     return activeTab;
   })();
+
+  // Registration the header bell asked the Registrations page to open.
+  const [focusVan, setFocusVan] = useState('');
 
   const navigateTo = (tabKey: string, action?: string | null) => {
     const targetUrl = getPathForTab(tabKey, action);
@@ -410,6 +432,7 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
   };
 
   const handleLogout = async () => {
+    clearAllDrafts();
     try {
       await fetch('/api/admin/logout', { method: 'POST' });
       router.push('/admin/login');
@@ -617,6 +640,7 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to save vehicle');
       }
+      vehicleDraft.clear();
 
       setModalSuccess(editingVehicleId ? 'Vehicle updated successfully!' : 'Vehicle created successfully!');
       fetchVehicles();
@@ -914,6 +938,17 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
             </div>
 
             <Link
+              href="/admin/registrations"
+              className={`${styles.navItem} ${activeMenuKey === 'registrations' ? styles.navItemActive : ''}`}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('registrations');
+              }}
+            >
+              <ClipboardList size={18} style={{ flexShrink: 0 }} /> Registrations
+            </Link>
+
+            <Link
               href="/admin/rates"
               className={`${styles.navItem} ${activeMenuKey === 'rates' ? styles.navItemActive : ''}`}
               onClick={(e) => {
@@ -986,10 +1021,17 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
               {activeTab === 'vehicles' && 'Vehicle Fleet & Fare Rate Controls'}
               {activeTab === 'contact' && 'Contact & Business Settings'}
               {activeTab === 'security' && 'Security & Password Settings'}
+              {activeTab === 'registrations' && 'Van Registrations'}
             </h2>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <NotificationBell
+            onOpen={(id) => {
+              setFocusVan(id);
+              navigateTo('registrations');
+            }}
+          />
           <ThemeToggle className={styles.themeToggle} />
           <div className={styles.userBadge}>
             <ShieldCheck size={16} style={{ color: 'var(--a-sky)' }} />
@@ -1001,6 +1043,8 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
         </div>
 
         <div className={styles.contentBody}>
+          {activeTab === 'registrations' && <Registrations focusId={focusVan} onFocused={() => setFocusVan('')} />}
+
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div>
@@ -1229,37 +1273,35 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
               <form onSubmit={handleSaveContact} className={styles.form}>
                 <div className={styles.inputGroup}>
                   <label className={styles.label}>Direct Calling Phone Number</label>
-                  <div className={styles.inputWrapper}>
-                    <PhoneCall className={styles.inputIcon} />
-                    <input
-                      type="text"
-                      className={styles.input}
-                      placeholder="e.g. 7654722708"
-                      value={contactForm.phone}
-                      onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                      required
-                    />
-                  </div>
+                  <PhoneInput
+                    value={contactForm.phone}
+                    onChange={(phone) => setContactForm({ ...contactForm, phone })}
+                  />
                   <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                     Used on "Call Now", floating phone button, and top navigation bar.
                   </span>
                 </div>
 
                 <div className={styles.inputGroup}>
-                  <label className={styles.label}>WhatsApp Direct Order Dispatch Number</label>
-                  <div className={styles.inputWrapper}>
-                    <MessageSquare className={styles.inputIcon} />
-                    <input
-                      type="text"
-                      className={styles.input}
-                      placeholder="e.g. 917654722708"
-                      value={contactForm.whatsapp}
-                      onChange={(e) => setContactForm({ ...contactForm, whatsapp: e.target.value })}
-                      required
-                    />
-                  </div>
+                  <label className={styles.label}>Second Phone Number (optional)</label>
+                  <PhoneInput
+                    required={false}
+                    value={contactForm.phone2}
+                    onChange={(phone2) => setContactForm({ ...contactForm, phone2 })}
+                  />
                   <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    Include country code without + sign (e.g. 91 for India).
+                    Shown next to the first number in the header, menu and footer. Leave empty to hide it.
+                  </span>
+                </div>
+
+                <div className={styles.inputGroup}>
+                  <label className={styles.label}>WhatsApp Direct Order Dispatch Number</label>
+                  <PhoneInput
+                    value={contactForm.whatsapp}
+                    onChange={(whatsapp) => setContactForm({ ...contactForm, whatsapp })}
+                  />
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    WhatsApp order messages go to this number.
                   </span>
                 </div>
 
@@ -1304,7 +1346,10 @@ function AdminDashboardContent({ defaultTab = 'overview' }: AdminDashboardProps)
                       className={styles.input}
                       placeholder="e.g. support@b2transport.in"
                       value={contactForm.email}
-                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                      onChange={(e) => {
+                        markValidity(e.target, isValidEmail, EMAIL_MESSAGE);
+                        setContactForm({ ...contactForm, email: e.target.value });
+                      }}
                       required
                     />
                   </div>

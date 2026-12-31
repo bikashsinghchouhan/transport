@@ -1,3 +1,4 @@
+import { PHONE_MESSAGE, normalizePhone } from '@/lib/validators';
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import Trip from '@/models/Trip';
@@ -147,6 +148,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (!normalizePhone(customerMobile)) {
+      return NextResponse.json({ success: false, error: PHONE_MESSAGE }, { status: 400 });
+    }
     if (Number(totalKm) < 0 || Number(tripAmount) < 0) {
       return NextResponse.json({ success: false, error: 'KM and Trip Amount cannot be negative' }, { status: 400 });
     }
@@ -189,7 +193,7 @@ export async function POST(req: Request) {
       vehicleId,
       tripRoute: tripRoute.trim(),
       customerName: customerName.trim(),
-      customerMobile: customerMobile.trim(),
+      customerMobile: normalizePhone(customerMobile),
       totalKm: calc.totalKm,
       tripAmount: calc.tripAmount,
       driverReceived: calc.driverReceived,
@@ -292,6 +296,10 @@ export async function PUT(req: Request) {
       return NextResponse.json({ success: false, error: 'Trip not found' }, { status: 404 });
     }
 
+    if (updates.customerMobile && updates.customerMobile !== trip.customerMobile && !normalizePhone(updates.customerMobile)) {
+      return NextResponse.json({ success: false, error: PHONE_MESSAGE }, { status: 400 });
+    }
+
     // Merge financial fields and calculate authoritative totals
     const merged = {
       tripAmount: updates.tripAmount !== undefined ? updates.tripAmount : trip.tripAmount,
@@ -314,7 +322,7 @@ export async function PUT(req: Request) {
     if (updates.vehicleId) trip.vehicleId = updates.vehicleId;
     if (updates.tripRoute) trip.tripRoute = updates.tripRoute.trim();
     if (updates.customerName) trip.customerName = updates.customerName.trim();
-    if (updates.customerMobile) trip.customerMobile = updates.customerMobile.trim();
+    if (updates.customerMobile) trip.customerMobile = normalizePhone(updates.customerMobile) || updates.customerMobile.trim();
     if (updates.remarks !== undefined) trip.remarks = updates.remarks.trim();
 
     trip.totalKm = calc.totalKm;
